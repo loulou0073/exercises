@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>주격 관계대명사 인터랙티브 언스크랭블 퀴즈</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Nanum Gothic -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Nanum Gothic', sans-serif;
+        }
+        .drag-over {
+            border-color: #6366f1 !important;
+            background-color: #f0f2ff !important;
+            transform: scale(1.02);
+        }
+        .word-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .word-card:active {
+            transform: scale(0.95);
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .shake {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col justify-between text-slate-800">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md py-4 px-6 sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold tracking-tight">주격 관계대명사 마스터! 👑</h1>
+                <p class="text-xs text-indigo-100 mt-1">드래그하거나 클릭하여 올바른 영어 문장을 완성하세요.</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-indigo-700 bg-opacity-50 px-3 py-1.5 rounded-full text-xs md:text-sm font-semibold">
+                    점수: <span id="current-score" class="font-bold text-yellow-300">0</span> / 100
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-4xl w-full mx-auto p-4 md:p-6 flex-grow flex flex-col justify-center">
+        <!-- Progress Bar -->
+        <div class="w-full bg-slate-200 rounded-full h-3 mb-6 shadow-inner overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-3 rounded-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+
+        <!-- Quiz Container Grid -->
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-100 p-6 md:p-8 transition-all duration-300">
+            
+            <!-- Question Category Indicator -->
+            <div class="flex justify-between items-center mb-4">
+                <span id="question-type-badge" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+                    유형 1: 영작 완성하기
+                </span>
+                <span id="question-index" class="text-slate-400 text-sm font-medium">Question 1 of 10</span>
+            </div>
+
+            <!-- Question Area -->
+            <div class="mb-6 p-4 md:p-6 bg-slate-50 rounded-xl border border-slate-100">
+                <div id="combine-sentences-area" class="hidden mb-3">
+                    <p class="text-xs font-semibold text-slate-400 mb-1">결합할 두 문장:</p>
+                    <div class="flex flex-col gap-1 text-sm md:text-base font-bold text-indigo-600">
+                        <span id="sentence-1">Sentence 1</span>
+                        <span id="sentence-2">Sentence 2</span>
+                    </div>
+                </div>
+                <div>
+                    <p class="text-xs font-semibold text-slate-400 mb-1">우리말 해석:</p>
+                    <p id="korean-meaning" class="text-lg md:text-xl font-bold text-slate-800">여기에 한국어 뜻이 출력됩니다.</p>
+                </div>
+            </div>
+
+            <!-- Hint Description (Instruction) -->
+            <p class="text-xs text-slate-400 mb-2 flex items-center gap-1">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                카드를 마우스로 <strong class="text-indigo-600">드래그</strong>하거나 손가락으로 <strong class="text-indigo-600">클릭</strong>하여 올바르게 배치하세요!
+            </p>
+
+            <!-- WORKSPACE (Workspace / Dropzone) -->
+            <div class="mb-5">
+                <div class="text-xs font-bold text-slate-500 mb-1.5 flex justify-between items-center">
+                    <span>나의 답안 작성란</span>
+                    <button id="clear-btn" class="text-rose-500 hover:text-rose-600 font-bold flex items-center gap-1 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        초기화
+                    </button>
+                </div>
+                <div id="workspace" class="min-h-[90px] border-2 border-dashed border-slate-200 bg-slate-50/50 rounded-xl p-3 flex flex-wrap gap-2.5 items-center justify-start transition-all" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event, 'workspace')">
+                    <!-- Drop Zone Empty Message -->
+                    <div id="workspace-placeholder" class="text-slate-400 text-sm mx-auto text-center pointer-events-none py-4">
+                        단어를 클릭하거나 이 공간으로 끌어와 문장을 채우세요.
+                    </div>
+                </div>
+            </div>
+
+            <!-- WORD POOL (Draggable Cards) -->
+            <div class="mb-6">
+                <p class="text-xs font-bold text-slate-500 mb-2">선택 카드 (방해 단어가 섞여 있습니다!)</p>
+                <div id="word-pool" class="min-h-[80px] border border-slate-100 bg-slate-50 rounded-xl p-3 flex flex-wrap gap-2.5 items-center justify-center" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="handleDrop(event, 'word-pool')">
+                    <!-- Shuffled word cards will be populated here -->
+                </div>
+            </div>
+
+            <!-- Actions / Status Message Block -->
+            <div class="flex flex-col items-center gap-4 border-t border-slate-100 pt-6">
+                <button id="submit-btn" class="w-full md:w-auto px-10 py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-bold shadow-md hover:from-indigo-500 hover:to-purple-500 hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    정답 확인하기
+                </button>
+            </div>
+
+            <!-- Explanation Box (Appears after submission) -->
+            <div id="explanation-box" class="hidden mt-6 p-5 rounded-xl border transition-all">
+                <div class="flex items-center gap-2 mb-2">
+                    <span id="result-badge" class="text-lg font-bold px-3 py-1 rounded-full">정답입니다!</span>
+                </div>
+                <div class="text-sm space-y-2 text-slate-700">
+                    <p><strong class="text-slate-900">제출한 답안:</strong> <span id="submitted-sentence" class="italic font-mono"></span></p>
+                    <p><strong class="text-indigo-600">올바른 영어 정답:</strong> <span id="correct-sentence" class="font-semibold italic font-mono text-indigo-700"></span></p>
+                    <div class="border-t border-slate-200 pt-3 mt-3 text-xs md:text-sm text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg">
+                        <strong class="block text-slate-800 font-bold mb-1">💡 문법 핵심 및 해설:</strong>
+                        <span id="explanation-text">설명 영역</span>
+                    </div>
+                </div>
+                <div class="flex justify-end mt-4">
+                    <button id="next-btn" class="px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-sm transition">
+                        다음 문제로 가기 ➔
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Score Dashboard / Final Results Screen (Hidden initially) -->
+    <div id="final-dashboard" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 md:p-8 text-center border border-slate-100 transform scale-95 transition-all">
+            <div class="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl">
+                🏆
+            </div>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-slate-900">학습 완료!</h2>
+            <p class="text-slate-500 text-sm mt-1">주격 관계대명사 퀴즈 결과 리포트</p>
+
+            <div class="my-6 bg-slate-50 rounded-xl p-4 border border-slate-100">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="border-r border-slate-200">
+                        <p class="text-xs text-slate-400 font-semibold uppercase">최종 득점</p>
+                        <p class="text-3xl font-extrabold text-indigo-600 mt-1"><span id="final-score">0</span> / 100</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 font-semibold uppercase">맞힌 문제</p>
+                        <p class="text-3xl font-extrabold text-emerald-600 mt-1"><span id="correct-count">0</span> / 10</p>
+                    </div>
+                </div>
+            </div>
+
+            <p id="score-critique" class="text-sm font-semibold text-indigo-700 bg-indigo-50 py-2 px-4 rounded-full inline-block mb-6">
+                훌륭합니다! 주격 관계대명사의 달인이시군요!
+            </p>
+
+            <div class="space-y-2">
+                <button id="retry-btn" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-bold shadow-md hover:from-indigo-500 hover:to-purple-500 transition-all">
+                    다시 풀어보기 🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-100 bg-white">
+        © 2026 주격 관계대명사 언스크램블 퀴즈 마스터 — 중학교 2학년 필수 단원
+    </footer>
+
+    <script>
+        // ----------------- QUIZ DATA -----------------
+        const quizData = [
+            // 유형 1: 영작 완성 (1번 ~ 5번)
+            {
+                type: 'translation',
+                title: '유형 1: 우리말 보고 문장 조립하기',
+                korean: "나는 영어를 가르치시는 선생님을 한 분 알고 있다.",
+                words: ["I", "know", "a", "teacher", "who", "teaches", "English."],
+                distractors: ["which", "teach"],
+                correctAnswer: "I know a teacher who teaches English.",
+                explanation: "선행사가 'a teacher'(사람)이므로 관계대명사는 'who'를 사용합니다. 이때 선행사(a teacher)가 3인칭 단수이므로 동사는 복수형인 teach가 아니라 'teaches'로 단수 수 일치를 시켜야 함을 꼭 기억하세요!"
+            },
+            {
+                type: 'translation',
+                title: '유형 1: 우리말 보고 문장 조립하기',
+                korean: "저것은 매우 빠르게 달리는 개이다.",
+                words: ["That", "is", "a", "dog", "which", "runs", "very", "fast."],
+                distractors: ["who", "run"],
+                correctAnswer: "That is a dog which runs very fast.",
+                explanation: "선행사가 'a dog'(동물)이므로 사물/동물에 쓰이는 관계대명사 'which'를 사용합니다. 단수 선행사이므로 뒤따르는 동사 또한 'runs'를 선택해 수 일치를 완성합니다."
+            },
+            {
+                type: 'translation',
+                title: '유형 1: 우리말 보고 문장 조립하기',
+                korean: "우리는 친절한 소년을 만났다.",
+                words: ["We", "met", "a", "boy", "who", "is", "kind."],
+                distractors: ["which", "are"],
+                correctAnswer: "We met a boy who is kind.",
+                explanation: "선행사인 'a boy'는 사람이므로 관계대명사 'who'를 고르고, 3인칭 단수 주어에 맞춰서 be동사를 'is'로 일치시킵니다."
+            },
+            {
+                type: 'translation',
+                title: '유형 1: 우리말 보고 문장 조립하기 (교과서 핵심 관용어 포함!)',
+                korean: "'Early bird(아침형 인간)'는 아침에 일찍 일어나는 사람을 의미한다.",
+                words: ["An", "early", "bird", "means", "a", "person", "who", "gets", "up", "early."],
+                distractors: ["which", "get"],
+                correctAnswer: "An early bird means a person who gets up early.",
+                explanation: "선행사인 'a person'은 사람이므로 주격 관계대명사는 'who'가 적절하며, 'a person'은 단수 명사이므로 동사도 단수형인 'gets'를 사용해야 합니다. 'Early bird'는 중학 교과서 빈출 핵심 관용구랍니다!"
+            },
+            {
+                type: 'translation',
+                title: '유형 1: 우리말 보고 문장 조립하기',
+                korean: "공원에서 울고 있는 그 아기를 보아라.",
+                words: ["Look", "at", "the", "baby", "who", "is", "crying", "in", "the", "park."],
+                distractors: ["which", "are"],
+                correctAnswer: "Look at the baby who is crying in the park.",
+                explanation: "아기('the baby')는 사람이므로 관계대명사 'who'로 꾸며줍니다. 현재 진행 중인 동작('울고 있는')이 단수 baby를 꾸미므로 be동사 'is crying'으로 수 일치 시킵니다."
+            },
+            // 유형 2: 두 문장 합치기 (6번 ~ 10번)
+            {
+                type: 'combine',
+                title: '유형 2: 두 문장을 결합하기',
+                sentences: ["I have a friend.", "She plays the piano well."],
+                korean: "나는 피아노를 잘 치는 친구가 한 명 있다.",
+                words: ["I", "have", "a", "friend", "who", "plays", "the", "piano", "well."],
+                distractors: ["which", "play"],
+                correctAnswer: "I have a friend who plays the piano well.",
+                explanation: "두 문장에서 겹치는 부분은 'a friend'와 'She'입니다. 두 번째 문장의 주어 'She'를 생략하는 대신 사람 선행사 'a friend' 뒤에 주격 관계대명사 'who'를 결합합니다. 이때 주격 관계대명사 뒤의 동사(plays)는 선행사인 'a friend'(단수)에 수 일치시킵니다."
+            },
+            {
+                type: 'combine',
+                title: '유형 2: 두 문장을 결합하기',
+                sentences: ["This is a computer.", "It works very well."],
+                korean: "이것은 매우 잘 작동하는 컴퓨터이다.",
+                words: ["This", "is", "a", "computer", "which", "works", "very", "well."],
+                distractors: ["who", "work"],
+                correctAnswer: "This is a computer which works very well.",
+                explanation: "두 문장에서 'a computer'와 'It'이 일치하므로 주어 'It'을 탈락시키고 사물 선행사 뒤에 'which'를 넣어 이어줍니다. 선행사가 3인칭 단수이므로 동사 'works'를 씁니다."
+            },
+            {
+                type: 'combine',
+                title: '유형 2: 두 문장을 결합하기',
+                sentences: ["He likes the girl.", "She has blue eyes."],
+                korean: "그는 파란 눈을 가진 그 소녀를 좋아한다.",
+                words: ["He", "likes", "the", "girl", "who", "has", "blue", "eyes."],
+                distractors: ["which", "have"],
+                correctAnswer: "He likes the girl who has blue eyes.",
+                explanation: "선행사 'the girl'과 겹치는 대명사 'She'를 제거하고 주격 'who'를 대입합니다. 주어가 'the girl'(단수)이므로 뒤따르는 동사는 'have'가 아닌 'has'입니다."
+            },
+            {
+                type: 'combine',
+                title: '유형 2: 두 문장을 결합하기',
+                sentences: ["They live in a house.", "It has a beautiful garden."],
+                korean: "그들은 아름다운 정원을 가진 집에 살고 있다.",
+                words: ["They", "live", "in", "a", "house", "which", "has", "a", "beautiful", "garden."],
+                distractors: ["who", "have"],
+                correctAnswer: "They live in a house which has a beautiful garden.",
+                explanation: "사물 선행사인 'a house'와 중복되는 대명사 'It'을 제거하고 주격 관계대명사 'which'를 사용합니다. 단수이므로 동사 'has'를 취하는 점까지 기억해 두세요!"
+            },
+            {
+                type: 'combine',
+                title: '유형 2: 두 문장을 결합하기',
+                sentences: ["Do you know the boys?", "They are playing soccer."],
+                korean: "너는 축구를 하고 있는 저 소년들을 아느냐?",
+                words: ["Do", "you", "know", "the", "boys", "who", "are", "playing", "soccer?"],
+                distractors: ["which", "is"],
+                correctAnswer: "Do you know the boys who are playing soccer?",
+                explanation: "복수 선행사 'the boys'(사람)와 대명사 'They'가 중복됩니다. 주격 관계대명사 'who'를 고르고, 복수 선행사에 맞춰 be동사는 'is'가 아닌 'are'를 선택해 줍니다."
+            }
+        ];
+
+        // ----------------- GAME STATE variables -----------------
+        let currentQuestionIdx = 0;
+        let score = 0;
+        let answeredCorrectly = 0;
+        let isSubmitted = false;
+
+        // ----------------- AUDIO HELPER (Web Audio API) -----------------
+        function playSound(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                const now = ctx.currentTime;
+                if (type === 'success') {
+                    // Correct sound - Sweet chime chord
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    gain.gain.setValueAtTime(0.08, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                } else if (type === 'fail') {
+                    // Incorrect sound - Deep flat buzzer
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(140, now);
+                    gain.gain.setValueAtTime(0.12, now);
+                    osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'click') {
+                    // Quick tactile click sound
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(800, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                }
+            } catch (e) {
+                console.warn("Web Audio API not fully initialized yet (requires user gesture).");
+            }
+        }
+
+        // ----------------- SELECTING ELEMENTS -----------------
+        const progressBar = document.getElementById('progress-bar');
+        const questionTypeBadge = document.getElementById('question-type-badge');
+        const questionIndexText = document.getElementById('question-index');
+        const combineSentencesArea = document.getElementById('combine-sentences-area');
+        const sentence1Span = document.getElementById('sentence-1');
+        const sentence2Span = document.getElementById('sentence-2');
+        const koreanMeaningText = document.getElementById('korean-meaning');
+        
+        const workspace = document.getElementById('workspace');
+        const workspacePlaceholder = document.getElementById('workspace-placeholder');
+        const wordPool = document.getElementById('word-pool');
+        
+        const submitBtn = document.getElementById('submit-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const explanationBox = document.getElementById('explanation-box');
+        const resultBadge = document.getElementById('result-badge');
+        const submittedSentenceSpan = document.getElementById('submitted-sentence');
+        const correctSentenceSpan = document.getElementById('correct-sentence');
+        const explanationTextSpan = document.getElementById('explanation-text');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const currentScoreSpan = document.getElementById('current-score');
+        const finalDashboard = document.getElementById('final-dashboard');
+        const finalScoreSpan = document.getElementById('final-score');
+        const correctCountSpan = document.getElementById('correct-count');
+        const scoreCritiqueText = document.getElementById('score-critique');
+        const retryBtn = document.getElementById('retry-btn');
+
+        // ----------------- DRAG & DROP & CLICK HANDLERS -----------------
+        let draggedElement = null;
+
+        function allowDrop(e) {
+            e.preventDefault();
+            const container = e.currentTarget;
+            if (!isSubmitted) {
+                container.classList.add('drag-over');
+            }
+        }
+
+        function dragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDragStart(e) {
+            if (isSubmitted) {
+                e.preventDefault();
+                return;
+            }
+            draggedElement = e.target;
+            e.dataTransfer.setData('text/plain', e.target.id);
+            e.target.style.opacity = '0.5';
+        }
+
+        function handleDragEnd(e) {
+            if (draggedElement) {
+                draggedElement.style.opacity = '1';
+            }
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        }
+
+        function handleDrop(e, targetContainerId) {
+            e.preventDefault();
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+            
+            if (isSubmitted) return;
+
+            const id = e.dataTransfer.getData('text/plain');
+            const element = document.getElementById(id);
+            
+            if (!element) return;
+
+            const targetContainer = document.getElementById(targetContainerId);
+            moveWord(element, targetContainer);
+        }
+
+        // Core logic to move words safely between pool and workspace
+        function moveWord(element, targetContainer) {
+            if (isSubmitted) return;
+
+            targetContainer.appendChild(element);
+            playSound('click');
+            updatePlaceholder();
+        }
+
+        // Toggle elements on direct touch/click
+        function handleWordClick(e) {
+            if (isSubmitted) return;
+            const element = e.currentTarget;
+            const parent = element.parentElement;
+            
+            if (parent.id === 'word-pool') {
+                moveWord(element, workspace);
+            } else {
+                moveWord(element, wordPool);
+            }
+        }
+
+        function updatePlaceholder() {
+            const workspaceChildren = Array.from(workspace.children).filter(el => el.id !== 'workspace-placeholder');
+            if (workspaceChildren.length > 0) {
+                workspacePlaceholder.style.display = 'none';
+            } else {
+                workspacePlaceholder.style.display = 'block';
+            }
+        }
+
+        // ----------------- RENDER ENGINE -----------------
+        function loadQuestion() {
+            isSubmitted = false;
+            explanationBox.classList.add('hidden');
+            submitBtn.disabled = false;
+            submitBtn.textContent = '정답 확인하기';
+            
+            const currentQ = quizData[currentQuestionIdx];
+
+            // 1. Update general indices & progress
+            questionIndexText.textContent = `Question ${currentQ.id} of 10`;
+            const progressPercent = (currentQ.id / 10) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // 2. Render badge details
+            if (currentQ.type === 'translation') {
+                questionTypeBadge.textContent = '유형 1: 영작 완성하기';
+                questionTypeBadge.className = 'bg-indigo-100 text-indigo-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider';
+                combineSentencesArea.classList.add('hidden');
+            } else {
+                questionTypeBadge.textContent = '유형 2: 두 문장 결합하기';
+                questionTypeBadge.className = 'bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider';
+                combineSentencesArea.classList.remove('hidden');
+                sentence1Span.textContent = `① ${currentQ.sentences[0]}`;
+                sentence2Span.textContent = `② ${currentQ.sentences[1]}`;
+            }
+
+            // 3. Render meaning
+            koreanMeaningText.textContent = currentQ.korean;
+
+            // 4. Setup workspaces
+            workspace.innerHTML = '';
+            workspace.appendChild(workspacePlaceholder);
+            workspacePlaceholder.style.display = 'block';
+
+            wordPool.innerHTML = '';
+
+            // 5. Build and Shuffle words
+            const allWords = [...currentQ.words, ...currentQ.distractors];
+            
+            // Fisher-Yates Shuffle
+            for (let i = allWords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allWords[i], allWords[j]] = [allWords[j], allWords[i]];
+            }
+
+            // Create Draggable and Clickable cards
+            allWords.forEach((word, index) => {
+                const card = document.createElement('div');
+                card.id = `word-card-${index}`;
+                card.draggable = true;
+                card.className = "word-card bg-white hover:bg-indigo-50 border-2 border-slate-200 active:border-indigo-500 hover:border-indigo-300 text-slate-800 font-bold px-4 py-2.5 rounded-xl cursor-pointer shadow-sm select-none text-sm md:text-base flex items-center justify-center";
+                card.textContent = word;
+
+                // Bind events
+                card.addEventListener('dragstart', handleDragStart);
+                card.addEventListener('dragend', handleDragEnd);
+                card.addEventListener('click', handleWordClick);
+
+                wordPool.appendChild(card);
+            });
+        }
+
+        // ----------------- SUBMIT & GAME ACTIONS -----------------
+        function cleanString(str) {
+            // Remove punctuation and extra spacing for flexible checking
+            return str.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+        }
+
+        function checkAnswer() {
+            if (isSubmitted) return;
+
+            const workspaceWords = Array.from(workspace.children)
+                .filter(el => el.id !== 'workspace-placeholder')
+                .map(el => el.textContent.trim());
+
+            if (workspaceWords.length === 0) {
+                // If nothing was placed
+                const container = document.querySelector('main > div');
+                container.classList.add('shake');
+                playSound('fail');
+                setTimeout(() => container.classList.remove('shake'), 400);
+                return;
+            }
+
+            isSubmitted = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = '검토 완료';
+
+            const userSentence = workspaceWords.join(" ");
+            const currentQ = quizData[currentQuestionIdx];
+            const cleanUser = cleanString(userSentence);
+            const cleanCorrect = cleanString(currentQ.correctAnswer);
+
+            const isCorrect = (cleanUser === cleanCorrect);
+
+            // Display Results card
+            explanationBox.classList.remove('hidden');
+            submittedSentenceSpan.textContent = userSentence;
+            correctSentenceSpan.textContent = currentQ.correctAnswer;
+            explanationTextSpan.textContent = currentQ.explanation;
+
+            if (isCorrect) {
+                // CORRECT
+                playSound('success');
+                score += 10;
+                answeredCorrectly++;
+                currentScoreSpan.textContent = score;
+
+                resultBadge.textContent = "정답입니다! 참 잘했어요! 🎉";
+                resultBadge.className = "text-lg font-bold px-4 py-1 rounded-full bg-emerald-100 text-emerald-800";
+                explanationBox.className = "mt-6 p-5 rounded-xl border-2 border-emerald-500 bg-emerald-50/30 transition-all";
+            } else {
+                // INCORRECT
+                playSound('fail');
+                resultBadge.textContent = "아쉬워요! 다시 공부해보세요. 💡";
+                resultBadge.className = "text-lg font-bold px-4 py-1 rounded-full bg-rose-100 text-rose-800";
+                explanationBox.className = "mt-6 p-5 rounded-xl border-2 border-rose-500 bg-rose-50/30 transition-all";
+                
+                // Shake the explanation box to alert user
+                explanationBox.classList.add('shake');
+                setTimeout(() => explanationBox.classList.remove('shake'), 400);
+            }
+
+            // Scroll down smoothly to show explanation on mobile
+            setTimeout(() => {
+                explanationBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        // Reset workspace to word pool
+        function resetCurrent() {
+            if (isSubmitted) return;
+            const currentQ = quizData[currentQuestionIdx];
+            loadQuestion();
+            playSound('click');
+        }
+
+        // Move to the next screen or show dashboard
+        function nextQuestion() {
+            currentQuestionIdx++;
+            if (currentQuestionIdx < quizData.length) {
+                loadQuestion();
+                explanationBox.classList.add('hidden');
+            } else {
+                showFinalDashboard();
+            }
+        }
+
+        function showFinalDashboard() {
+            finalScoreSpan.textContent = score;
+            correctCountSpan.textContent = answeredCorrectly;
+
+            if (score >= 90) {
+                scoreCritiqueText.textContent = "🎖️ 완벽합니다! 관계대명사 완전 정복에 성공하셨어요!";
+                scoreCritiqueText.className = "text-sm font-semibold text-emerald-700 bg-emerald-50 py-2.5 px-6 rounded-full inline-block mb-6 border border-emerald-100";
+            } else if (score >= 70) {
+                scoreCritiqueText.textContent = "👍 훌륭합니다! 기본기가 아주 탄탄하네요!";
+                scoreCritiqueText.className = "text-sm font-semibold text-indigo-700 bg-indigo-50 py-2.5 px-6 rounded-full inline-block mb-6 border border-indigo-100";
+            } else {
+                scoreCritiqueText.textContent = "✍️ 조금 더 노력해보세요! 틀린 문제를 해설과 함께 다시 읽어보세요.";
+                scoreCritiqueText.className = "text-sm font-semibold text-amber-700 bg-amber-50 py-2.5 px-6 rounded-full inline-block mb-6 border border-amber-100";
+            }
+
+            finalDashboard.classList.remove('hidden');
+        }
+
+        function restartQuiz() {
+            currentQuestionIdx = 0;
+            score = 0;
+            answeredCorrectly = 0;
+            currentScoreSpan.textContent = "0";
+            finalDashboard.classList.add('hidden');
+            loadQuestion();
+        }
+
+        // ----------------- EVENT BINDING -----------------
+        submitBtn.addEventListener('click', checkAnswer);
+        clearBtn.addEventListener('click', resetCurrent);
+        nextBtn.addEventListener('click', nextQuestion);
+        retryBtn.addEventListener('click', restartQuiz);
+
+        // First initial load
+        window.onload = function() {
+            loadQuestion();
+        };
+    </script>
+</body>
+</html>
